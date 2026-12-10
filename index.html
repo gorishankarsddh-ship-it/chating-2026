@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Meri Chat</title>
+<style>
+body{margin:0;font-family:Arial;background-image:url('myphoto.jpg');background-size:cover;background-position:center;height:100vh;display:flex;justify-content:center;align-items:center}
+.box{width:95%;max-width:450px;height:90vh;background:rgba(255,255,255,0.92);border-radius:15px;display:flex;flex-direction:column;overflow:hidden}
+#messages{flex:1;padding:10px;overflow-y:auto}
+.msg{background:#dcf8c6;padding:8px 10px;border-radius:10px;margin:5px 0;max-width:80%}
+.msg img{max-width:100%;border-radius:10px;margin-top:5px}
+.input-area{display:flex;padding:10px;gap:5px;background:white}
+input{flex:1;padding:10px;border-radius:20px;border:1px solid #ccc}
+button{padding:10px 15px;border:none;border-radius:20px;background:#25D366;color:white}
+</style>
+</head>
+<body>
+<div class="box">
+<div id="messages"></div>
+<div class="input-area">
+<input id="name" placeholder="Apna Naam" style="max-width:100px">
+<input id="msg" placeholder="Message likho...">
+<input type="file" id="photo" accept="image/*" style="display:none">
+<button onclick="document.getElementById('photo').click()">📷</button>
+<button onclick="send()">Send</button>
+</div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const socket = io();
+function send(){
+  let name = document.getElementById('name').value || 'Dost';
+  let msg = document.getElementById('msg').value;
+  let file = document.getElementById('photo').files[0];
+  if(file){
+    let reader = new FileReader();
+    reader.onload = function(e){
+      socket.emit('chat message', {name:name, text:msg, img:e.target.result});
+    };
+    reader.readAsDataURL(file);
+    document.getElementById('photo').value='';
+  } else if(msg){
+    socket.emit('chat message', {name:name, text:msg, img:''});
+  }
+  document.getElementById('msg').value='';
+}
+document.getElementById('photo').addEventListener('change', send);
+socket.on('chat message', (data)=>{
+  let div = document.createElement('div');
+  div.className='msg';
+  div.innerHTML = '<b>'+data.name+':</b><br>'+data.text + (data.img ? '<br><img src="'+data.img+'">' : '');
+  document.getElementById('messages').appendChild(div);
+});
+</script>
+</body>
+</html>
